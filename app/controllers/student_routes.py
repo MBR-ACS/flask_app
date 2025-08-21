@@ -24,7 +24,7 @@ main_bp = Blueprint('main', __name__)
 @main_bp.route('/')
 def index():
     students = list_students()
-    return render_template('index.html', students=students)
+    return render_template('list_student.html', students=students)
 
 @main_bp.route('/add', methods=['GET', 'POST'])
 def add_student():
