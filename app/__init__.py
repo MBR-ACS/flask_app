@@ -1,8 +1,7 @@
 import os
 from flask import Flask
-import mysql.connector
 from dotenv import load_dotenv
-from .db import init_db_pool
+from app.database.db import init_db_pool
 
 def create_app():
     # Load environment variables from .env file
@@ -24,7 +23,7 @@ def create_app():
         init_db_pool()
 
     # Import and register routes (controllers)
-    from .routes import main_bp
+    from app.controllers.student_routes import main_bp
     app.register_blueprint(main_bp)
 
 

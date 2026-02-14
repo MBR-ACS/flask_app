@@ -2,8 +2,8 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 import mysql.connector
 from mysql.connector import Error
 from flask import current_app as app
-
-from app.db import get_db_connection
+from app.database.db import get_db_connection
+from app.module.student import list_students, add, update
 
 main_bp = Blueprint('main', __name__)
 
@@ -23,32 +23,22 @@ main_bp = Blueprint('main', __name__)
 
 @main_bp.route('/')
 def index():
-    conn = get_db_connection()
-    if conn is None:
-        return "Database connection failed", 500
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute("SELECT * FROM students")
-    students = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    return render_template('index.html', students=students)
+    students = list_students()
+    return render_template('list_student.html', students=students)
 
 @main_bp.route('/add', methods=['GET', 'POST'])
 def add_student():
     if request.method == 'POST':
-        name = request.form['name']
-        email = request.form['email']
-
-        conn = get_db_connection()
-        if conn is None:
-            return "Database connection failed", 500
-        cursor = conn.cursor()
-        cursor.execute("INSERT INTO students (name, email) VALUES (%s, %s)", (name, email))
-        conn.commit()
-        cursor.close()
-        conn.close()
-        flash('Student added successfully!', 'success')
-        return redirect(url_for('main.index'))
+        data = {
+            'name': request.form['name'],
+            'email': request.form['email']
+        }
+        error = add(data)
+        if error:
+            flash(error, 'danger')
+        else:
+            flash('Student added successfully!', 'success')
+            return redirect(url_for('main.index'))
     return render_template('add_student.html')
 
 # Edit Student
@@ -56,16 +46,18 @@ def add_student():
 def edit_student(id):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
-
     if request.method == 'POST':
-        name = request.form['name']
-        email = request.form['email']
-        cursor.execute('UPDATE students SET name=%s, email=%s WHERE id=%s', (name, email, id))
-        conn.commit()
-        conn.close()
-        flash('Student updated successfully!')
-        return redirect(url_for('main.index'))
-
+        data = {
+            'id': id,
+            'name': request.form['name'],
+            'email': request.form['email']
+        }
+        error = update(data)
+        if error:
+            flash(error, 'danger')
+        else:
+            flash('Student updaed successfully!', 'success')
+            return redirect(url_for('main.index'))
     cursor.execute('SELECT * FROM students WHERE id=%s', (id,))
     student = cursor.fetchone()
     conn.close()
